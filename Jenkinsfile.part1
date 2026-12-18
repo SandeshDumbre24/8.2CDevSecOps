@@ -1,0 +1,45 @@
+// SIT223 8.2C Part 1 Task 2: DevSecOps Basics (Jenkins on Windows, so `bat` instead of `sh`).
+pipeline {
+    agent any
+
+    tools {
+        nodejs 'node18'
+    }
+
+    triggers {
+        // Checks GitHub every 2 minutes and builds when there is a new commit (Part 1 Task 1)
+        pollSCM('H/2 * * * *')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/SandeshDumbre24/8.2CDevSecOps.git'
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                bat 'npm install'
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                bat 'npm test || exit /b 0' // Allows pipeline to continue despite test failures
+            }
+        }
+
+        stage('Generate Coverage Report') {
+            steps {
+                bat 'npm run coverage || exit /b 0'
+            }
+        }
+
+        stage('NPM Audit (Security Scan)') {
+            steps {
+                bat 'npm audit || exit /b 0' // This will show known CVEs in the output
+            }
+        }
+    }
+}
